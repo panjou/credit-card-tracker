@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="信用卡">
+<title>信用卡管理</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin:0; padding:0; font-family:-apple-system,"Noto Sans TC",sans-serif; background:#0D1117; color:#E2E8F0; min-height:100vh; padding-bottom:calc(env(safe-area-inset-bottom,20px) + 20px); }
+
+.header { padding:56px 16px 16px; }
+.header-label { font-size:10px; letter-spacing:4px; color:#4A5568; margin-bottom:6px; }
+.header-row { display:flex; justify-content:space-between; align-items:center; }
+.header-title { font-size:22px; font-weight:800; color:#F7FAFC; margin:0; }
+.add-btn { background:#1A2332; border:1px solid #2D4A6B; border-radius:8px; padding:8px 14px; color:#63B3ED; font-size:13px; font-weight:600; cursor:pointer; }
+
+.tabs { display:flex; gap:4px; margin:0 16px 16px; background:#161B22; border-radius:10px; padding:4px; }
+.tab { flex:1; padding:8px 0; border-radius:7px; border:none; font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s; background:transparent; color:#4A5568; }
+.tab.active { background:#1A2D4A; color:#63B3ED; }
+
+.content { padding:0 16px; }
+
+/* Progress */
+.progress-bar-wrap { background:#161B22; border:1px solid #21262D; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; align-items:center; gap:12px; }
+.progress-track { flex:1; }
+.progress-label { font-size:11px; color:#4A5568; margin-bottom:6px; }
+.progress-bg { background:#0D1117; border-radius:4px; height:8px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,#3182CE,#68D391); border-radius:4px; transition:width 0.4s; }
+.progress-pct { font-size:22px; font-weight:800; color:#63B3ED; }
+.progress-pct.done { color:#68D391; }
+
+/* Card */
+.card { background:#161B22; border:1px solid #21262D; border-radius:14px; padding:18px; margin-bottom:12px; transition:border-color 0.3s; }
+.card.paid { border-color:#1a3d2b; }
+.card.urgent { border-color:#742A2A; }
+
+.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.card-name-row { display:flex; align-items:center; gap:10px; }
+.card-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.card-name { font-size:15px; font-weight:700; color:#F7FAFC; border-bottom:1px dashed #4A5568; cursor:text; padding-bottom:1px; }
+.card-badges { display:flex; align-items:center; gap:6px; }
+.badge-paid { font-size:10px; background:#1a3d2b; color:#68D391; border-radius:4px; padding:2px 8px; font-weight:700; }
+.badge-urgent { font-size:10px; background:#2D1515; color:#FC8181; border-radius:4px; padding:2px 8px; font-weight:700; }
+.del-btn { background:none; border:none; color:#4A5568; font-size:20px; cursor:pointer; line-height:1; padding:0 2px; }
+
+/* Due date row */
+.due-row { display:flex; align-items:center; justify-content:space-between; background:#0D1117; border-radius:8px; padding:10px 12px; margin-bottom:12px; }
+.due-left { display:flex; align-items:center; gap:8px; }
+.due-icon { font-size:14px; }
+.due-label { font-size:11px; color:#4A5568; }
+.due-date-input { background:transparent; border:none; color:#A0AEC0; font-size:13px; font-weight:600; outline:none; cursor:pointer; font-family:inherit; }
+.due-countdown { font-size:12px; font-weight:700; padding:3px 8px; border-radius:6px; }
+.due-ok { background:#1a2d1a; color:#68D391; }
+.due-warn { background:#2d2a1a; color:#F6AD55; }
+.due-urgent { background:#2D1515; color:#FC8181; }
+.due-done { background:#1a2332; color:#4A5568; }
+
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+.field-box { background:#0D1117; border-radius:8px; padding:10px 12px; }
+.field-label { font-size:9px; color:#4A5568; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px; }
+.field-value { font-size:14px; font-weight:700; border-bottom:1px dashed #2D3748; cursor:text; display:inline-block; min-width:60px; }
+.field-value.sm { font-size:12px; }
+.col-limit { color:#A0AEC0; } .col-avail { color:#68D391; } .col-bill { color:#FC8181; } .col-min { color:#F6AD55; } .col-actual { color:#63B3ED; }
+
+.usage-row { display:flex; justify-content:space-between; margin-bottom:5px; }
+.usage-label { font-size:10px; color:#4A5568; }
+.usage-pct { font-size:10px; font-weight:700; }
+.usage-bg { background:#0D1117; border-radius:4px; height:5px; overflow:hidden; margin-bottom:12px; }
+.usage-fill { height:100%; border-radius:4px; transition:width 0.3s; }
+
+.pay-btn { width:100%; padding:11px 0; border-radius:8px; border:1px solid #2D3748; background:#0D1117; color:#4A5568; font-size:13px; font-weight:700; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:6px; }
+.pay-btn.paid { border-color:#276749; background:#1a3d2b; color:#68D391; }
+
+/* Snowball plan */
+.plan-section { background:#161B22; border:1px solid #21262D; border-radius:12px; padding:18px; margin-bottom:14px; }
+.plan-title { font-size:11px; color:#4A5568; letter-spacing:2px; margin-bottom:4px; }
+.plan-subtitle { font-size:13px; color:#E2E8F0; font-weight:700; margin-bottom:16px; }
+.plan-budget { background:#0D1117; border-radius:10px; padding:14px; margin-bottom:16px; }
+.plan-budget-row { display:flex; justify-content:space-between; margin-bottom:8px; align-items:center; }
+.plan-budget-label { font-size:12px; color:#A0AEC0; }
+.plan-budget-val { font-size:13px; font-weight:700; }
+.plan-budget-divider { border:none; border-top:1px solid #21262D; margin:10px 0; }
+.plan-step { display:flex; gap:12px; margin-bottom:14px; align-items:flex-start; }
+.plan-step-num { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; margin-top:2px; }
+.plan-step-body { flex:1; }
+.plan-step-bank { font-size:14px; font-weight:700; margin-bottom:3px; }
+.plan-step-desc { font-size:11px; color:#718096; line-height:1.5; }
+.plan-step-bar-bg { background:#0D1117; border-radius:4px; height:5px; overflow:hidden; margin-top:6px; }
+.plan-step-bar { height:100%; border-radius:4px; }
+.plan-highlight { background:#1A2D4A; border:1px solid #2D4A6B; border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+.plan-highlight-label { font-size:10px; color:#63B3ED; letter-spacing:1px; margin-bottom:6px; }
+.plan-highlight-val { font-size:22px; font-weight:800; color:#63B3ED; }
+.plan-highlight-sub { font-size:11px; color:#4A5568; margin-top:3px; }
+.plan-warn { background:#2D1515; border:1px solid #742A2A; border-radius:10px; padding:12px 14px; font-size:12px; color:#FC8181; }
+
+/* Summary */
+.kpi-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.kpi-box { background:#161B22; border:1px solid #21262D; border-radius:12px; padding:14px; }
+.kpi-label { font-size:10px; color:#4A5568; margin-bottom:6px; }
+.kpi-val { font-size:18px; font-weight:800; }
+.summary-table { background:#161B22; border:1px solid #21262D; border-radius:12px; padding:18px; }
+.summary-label { font-size:11px; color:#4A5568; letter-spacing:2px; margin-bottom:14px; }
+.summary-row { display:flex; align-items:center; gap:10px; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #21262D; }
+.summary-row:last-child { margin-bottom:0; padding-bottom:0; border-bottom:none; }
+.summary-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.summary-info { flex:1; }
+.summary-top { display:flex; justify-content:space-between; margin-bottom:3px; }
+.summary-bank { font-size:13px; color:#E2E8F0; font-weight:600; }
+.summary-bill { font-size:13px; font-weight:700; color:#FC8181; }
+.summary-bot { display:flex; justify-content:space-between; }
+.summary-sub { font-size:11px; color:#4A5568; }
+.summary-status { font-size:11px; font-weight:600; }
+.summary-diff { font-size:10px; margin-top:2px; }
+.warn-box { margin-top:14px; background:#2D1515; border:1px solid #742A2A; border-radius:10px; padding:14px; }
+.warn-title { font-size:12px; color:#FC8181; font-weight:700; margin-bottom:4px; }
+.warn-body { font-size:12px; color:rgba(252,129,129,0.8); }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); display:flex; align-items:center; justify-content:center; z-index:100; }
+.modal { background:#161B22; border:1px solid #2D3748; border-radius:16px; padding:24px; width:300px; }
+.modal-title { font-size:15px; font-weight:700; margin-bottom:16px; color:#F7FAFC; }
+.modal-input { width:100%; background:#0D1117; border:1px solid #2D3748; border-radius:8px; color:#F7FAFC; font-size:14px; padding:10px 12px; outline:none; margin-bottom:16px; -webkit-appearance:none; font-family:inherit; }
+.modal-btns { display:flex; gap:8px; }
+.modal-cancel { flex:1; padding:10px 0; border-radius:8px; border:1px solid #2D3748; background:none; color:#718096; cursor:pointer; font-size:13px; }
+.modal-confirm { flex:1; padding:10px 0; border-radius:8px; border:none; background:#1A2D4A; color:#63B3ED; cursor:pointer; font-size:13px; font-weight:700; }
+
+.inline-input { background:#0D1117; border:1px solid #63B3ED; border-radius:6px; color:#F7FAFC; font-size:inherit; font-weight:inherit; width:90px; padding:2px 6px; outline:none; -webkit-appearance:none; }
+.toast { position:fixed; top:60px; left:50%; transform:translateX(-50%); background:#1A2332; border:1px solid #2D4A6B; border-radius:8px; padding:10px 20px; font-size:13px; color:#63B3ED; z-index:999; box-shadow:0 4px 20px rgba(0,0,0,0.5); pointer-events:none; opacity:0; transition:opacity 0.3s; white-space:nowrap; }
+.toast.show { opacity:1; }
+.footer-note { text-align:center; font-size:10px; color:#2D3748; padding:20px 0 8px; }
+.empty { text-align:center; padding:48px 0; color:#4A5568; }
+.empty-icon { font-size:40px; margin-bottom:12px; }
+.empty-text { font-size:14px; }
+
+/* Plan budget input */
+.budget-input-wrap { display:flex; align-items:center; gap:6px; }
+.budget-edit-input { background:#0D1117; border:1px solid #63B3ED; border-radius:6px; color:#F7FAFC; font-size:13px; font-weight:700; width:90px; padding:2px 8px; outline:none; -webkit-appearance:none; font-family:inherit; text-align:right; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">CREDIT CARD TRACKER</div>
+  <div class="header-row">
+    <h1 class="header-title">信用卡管理</h1>
+    <button class="add-btn" onclick="openAddModal()">+ 新增</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-cards" onclick="switchTab('cards')">卡片</button>
+  <button class="tab" id="tab-plan" onclick="switchTab('plan')">還款計畫</button>
+  <button class="tab" id="tab-summary" onclick="switchTab('summary')">總覽</button>
+</div>
+
+<div class="content">
+  <div id="view-cards"></div>
+  <div id="view-plan" style="display:none"></div>
+  <div id="view-summary" style="display:none"></div>
+</div>
+
+<div class="footer-note">資料儲存於本機，離線可用</div>
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">新增信用卡</div>
+    <input class="modal-input" id="modal-input" placeholder="銀行名稱，例：玉山銀行" onkeydown="if(event.key==='Enter')confirmAdd();if(event.key==='Escape')closeModal()">
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">取消</button>
+      <button class="modal-confirm" onclick="confirmAdd()">新增</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'cc-tracker-v4';
+const COLORS = ['#FF6B6B','#FFB347','#FFD93D','#6BCB77','#4D96FF','#C084FC','#F472B6','#34D399','#FB923C','#60A5FA'];
+const MONTHLY_RATE = 0.1599 / 12;
+const SALARY = 37176;
+
+const DEFAULT_CARDS = [
+  {id:1,bank:'台新銀行',totalLimit:150000,availableLimit:60416,color:'#FF6B6B',bill:89584,minPay:4500,actualPay:0,paid:false,dueDay:25},
+  {id:2,bank:'國泰銀行',totalLimit:100000,availableLimit:49754,color:'#FFB347',bill:50246,minPay:3800,actualPay:0,paid:false,dueDay:15},
+  {id:3,bank:'聯邦銀行',totalLimit:80000, availableLimit:37108,color:'#FFD93D',bill:42892,minPay:3500,actualPay:0,paid:false,dueDay:20},
+  {id:4,bank:'中信銀行',totalLimit:50000, availableLimit:40332,color:'#6BCB77',bill:9668, minPay:2500,actualPay:0,paid:false,dueDay:10},
+  {id:5,bank:'富邦銀行',totalLimit:30000, availableLimit:23603,color:'#4D96FF',bill:6397, minPay:1323,actualPay:0,paid:false,dueDay:18},
+];
+
+let cards = [];
+let currentTab = 'cards';
+let editingCell = null;
+let planMonthly = 19176;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      cards = parsed.cards || JSON.parse(JSON.stringify(DEFAULT_CARDS));
+      planMonthly = parsed.planMonthly || 19176;
+    } else {
+      cards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
+    }
+  } catch { cards = JSON.parse(JSON.stringify(DEFAULT_CARDS)); }
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({cards, planMonthly})); } catch {}
+}
+
+function fmt(n) { return Number(n||0).toLocaleString(); }
+function parseNum(s) { return parseInt(String(s).replace(/,/g,''),10)||0; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['cards','plan','summary'].forEach(t => {
+    document.getElementById('tab-'+t).className = 'tab'+(t===tab?' active':'');
+    document.getElementById('view-'+t).style.display = t===tab?'':'none';
+  });
+  render();
+}
+
+function render() {
+  if (currentTab==='cards') renderCards();
+  else if (currentTab==='plan') renderPlan();
+  else renderSummary();
+}
+
+// ── countdown helpers ──
+function daysUntilDue(dueDay) {
+  if (!dueDay) return null;
+  const today = new Date();
+  const thisMonth = new Date(today.getFullYear(), today.getMonth(), dueDay);
+  let due = thisMonth;
+  if (due < today) due = new Date(today.getFullYear(), today.getMonth()+1, dueDay);
+  const diff = Math.ceil((due - today) / (1000*60*60*24));
+  return diff;
+}
+
+function countdownHtml(card) {
+  if (card.paid) return '<span class="due-countdown due-done">已繳款</span>';
+  const days = daysUntilDue(card.dueDay);
+  if (days === null) return '<span class="due-countdown due-ok">未設定</span>';
+  if (days <= 0) return '<span class="due-countdown due-urgent">今日到期！</span>';
+  if (days <= 3) return '<span class="due-countdown due-urgent">剩 '+days+' 天</span>';
+  if (days <= 7) return '<span class="due-countdown due-warn">剩 '+days+' 天</span>';
+  return '<span class="due-countdown due-ok">剩 '+days+' 天</span>';
+}
+
+function isUrgent(card) {
+  if (card.paid) return false;
+  const days = daysUntilDue(card.dueDay);
+  return days !== null && days <= 3;
+}
+
+// ── CARDS VIEW ──
+function renderCards() {
+  const el = document.getElementById('view-cards');
+  const paid = cards.filter(c=>c.paid).length;
+  const total = cards.length;
+  const pct = total>0?Math.round((paid/total)*100):0;
+
+  // Sort: urgent first, then by days asc
+  const sorted = [...cards].sort((a,b)=>{
+    const da = a.paid?999:(daysUntilDue(a.dueDay)??999);
+    const db = b.paid?999:(daysUntilDue(b.dueDay)??999);
+    return da-db;
+  });
+
+  let html = `
+    <div class="progress-bar-wrap">
+      <div class="progress-track">
+        <div class="progress-label">本期繳款進度 ${paid}/${total} 張</div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="progress-pct${pct===100&&total>0?' done':''}">${pct}%</div>
+    </div>`;
+
+  if (!cards.length) {
+    html += `<div class="empty"><div class="empty-icon">💳</div><div class="empty-text">還沒有卡片，點右上角新增</div></div>`;
+  }
+
+  sorted.forEach(card => {
+    const used = (card.totalLimit||0)-(card.availableLimit||0);
+    const limitPct = card.totalLimit>0?Math.round((used/card.totalLimit)*100):0;
+    const limitColor = limitPct>80?'#FC8181':limitPct>50?'#F6AD55':'#68D391';
+    const urgent = isUrgent(card);
+    html += `
+    <div class="card${card.paid?' paid':''}${urgent?' urgent':''}" id="card-${card.id}">
+      <div class="card-header">
+        <div class="card-name-row">
+          <div class="card-dot" style="background:${card.color}"></div>
+          <span class="card-name" onclick="editName(${card.id},this)">${escHtml(card.bank)}</span>
+        </div>
+        <div class="card-badges">
+          ${card.paid?'<span class="badge-paid">已繳款</span>':''}
+          ${urgent?'<span class="badge-urgent">快到期</span>':''}
+          <button class="del-btn" onclick="deleteCard(${card.id})">×</button>
+        </div>
+      </div>
+
+      <div class="due-row">
+        <div class="due-left">
+          <span class="due-icon">📅</span>
+          <span class="due-label">繳費截止日每月</span>
+          <input class="due-date-input" type="number" min="1" max="31" value="${card.dueDay||''}" placeholder="日" onchange="updateDueDay(${card.id},this.value)" style="width:36px;text-align:center;">
+          <span class="due-label">日</span>
+        </div>
+        ${countdownHtml(card)}
+      </div>
+
+      <div class="grid2">
+        <div class="field-box">
+          <div class="field-label">總額度</div>
+          <span class="field-value col-limit" onclick="editField(${card.id},'totalLimit',this)">$${fmt(card.totalLimit)}</span>
+        </div>
+        <div class="field-box">
+          <div class="field-label">可用額度</div>
+          <span class="field-value col-avail" onclick="editField(${card.id},'availableLimit',this)">$${fmt(card.availableLimit)}</span>
+        </div>
+      </div>
+
+      <div class="usage-row">
+        <span class="usage-label">額度使用率</span>
+        <span class="usage-pct" style="color:${limitColor}">${limitPct}%</span>
+      </div>
+      <div class="usage-bg"><div class="usage-fill" style="width:${limitPct}%;background:${limitColor}"></div></div>
+
+      <div class="grid3">
+        <div class="field-box">
+          <div class="field-label">本期帳單</div>
+          <span class="field-value sm col-bill" onclick="editField(${card.id},'bill',this)">$${fmt(card.bill)}</span>
+        </div>
+        <div class="field-box">
+          <div class="field-label">最低應繳</div>
+          <span class="field-value sm col-min" onclick="editField(${card.id},'minPay',this)">$${fmt(card.minPay)}</span>
+        </div>
+        <div class="field-box">
+          <div class="field-label">實際繳款</div>
+          <span class="field-value sm col-actual" onclick="editField(${card.id},'actualPay',this)">$${fmt(card.actualPay)}</span>
+        </div>
+      </div>
+
+      <button class="pay-btn${card.paid?' paid':''}" onclick="togglePaid(${card.id})">
+        <span>${card.paid?'✓':'○'}</span>${card.paid?'本期已繳款':'標記為已繳款'}
+      </button>
+    </div>`;
+  });
+
+  el.innerHTML = html;
+}
+
+// ── PLAN VIEW ──
+function simulateSnowball(cardList, monthly) {
+  let balances = cardList.map(c=>({...c, balance: c.bill||0}));
+  let month = 0;
+  const clearMonths = {};
+  const TOTAL_MIN = cardList.reduce((s,c)=>s+(c.minPay||0),0);
+  const totalDebt = cardList.reduce((s,c)=>s+(c.bill||0),0);
+  let totalInterest = 0;
+
+  while (balances.some(c=>c.balance>0.5) && month<120) {
+    month++;
+    // interest
+    balances = balances.map(c=>{
+      if (c.balance<=0) return {...c,balance:0};
+      const interest = c.balance * MONTHLY_RATE;
+      totalInterest += interest;
+      return {...c, balance: c.balance+interest};
+    });
+    // minimums
+    let rem = monthly;
+    balances = balances.map(c=>{
+      if (c.balance<=0) return c;
+      const pay = Math.min(c.minPay||0, c.balance, rem);
+      rem -= pay;
+      return {...c, balance: Math.max(0, c.balance-pay)};
+    });
+    // snowball: smallest first
+    const active = balances.filter(c=>c.balance>0).sort((a,b)=>a.balance-b.balance);
+    for (const card of active) {
+      if (rem<=0) break;
+      const idx = balances.findIndex(c=>c.id===card.id);
+      const pay = Math.min(rem, balances[idx].balance);
+      balances[idx] = {...balances[idx], balance: Math.max(0, balances[idx].balance-pay)};
+      rem -= pay;
+      if (balances[idx].balance===0 && !clearMonths[card.id]) clearMonths[card.id]=month;
+    }
+  }
+  return { totalMonths: month, totalInterest: Math.round(totalInterest), clearMonths, TOTAL_MIN };
+}
+
+function renderPlan() {
+  const el = document.getElementById('view-plan');
+  const totalDebt = cards.reduce((s,c)=>s+(c.bill||0),0);
+  const totalMin = cards.reduce((s,c)=>s+(c.minPay||0),0);
+  const extra = planMonthly - totalMin;
+
+  // snowball order: smallest bill first
+  const snowOrder = [...cards].filter(c=>(c.bill||0)>0).sort((a,b)=>(a.bill||0)-(b.bill||0));
+
+  let sim = null;
+  if (planMonthly > 0 && totalDebt > 0) {
+    sim = simulateSnowball(cards, planMonthly);
+  }
+
+  const debtFreeStr = sim && sim.totalMonths < 120
+    ? (() => {
+        const d = new Date();
+        d.setMonth(d.getMonth() + sim.totalMonths);
+        return d.toLocaleDateString('zh-TW',{year:'numeric',month:'long'});
+      })()
+    : '超過10年';
+
+  let stepsHtml = '';
+  snowOrder.forEach((card, idx) => {
+    const cm = sim ? sim.clearMonths[card.id] : null;
+    const pct = totalDebt>0 ? Math.round((card.bill/totalDebt)*100) : 0;
+    const isFirst = idx===0;
+    stepsHtml += `
+      <div class="plan-step">
+        <div class="plan-step-num" style="background:${isFirst?card.color+'33':'#21262D'};color:${isFirst?card.color:'#4A5568'}">${idx+1}</div>
+        <div class="plan-step-body">
+          <div class="plan-step-bank" style="color:${card.color}">${escHtml(card.bank)}</div>
+          <div class="plan-step-desc">
+            欠款 $${fmt(card.bill)}${isFirst?' ← 本月集中火力':''}
+            ${cm ? '· 預計第 '+cm+' 個月清零 🎉' : ''}
+          </div>
+          <div class="plan-step-bar-bg"><div class="plan-step-bar" style="width:${pct}%;background:${card.color}"></div></div>
+        </div>
+      </div>`;
+  });
+
+  el.innerHTML = `
+    <div class="plan-section">
+      <div class="plan-title">SNOWBALL METHOD</div>
+      <div class="plan-subtitle">雪球法還款計畫</div>
+
+      <div class="plan-budget">
+        <div class="plan-budget-row">
+          <span class="plan-budget-label">實領薪資</span>
+          <span class="plan-budget-val" style="color:#68D391">$${fmt(SALARY)}</span>
+        </div>
+        <div class="plan-budget-row">
+          <span class="plan-budget-label">生活費 + 投資</span>
+          <span class="plan-budget-val" style="color:#FC8181">-$${fmt(SALARY - planMonthly)}</span>
+        </div>
+        <hr class="plan-budget-divider">
+        <div class="plan-budget-row">
+          <span class="plan-budget-label" style="font-weight:700;color:#F7FAFC">每月還款金額</span>
+          <div class="budget-input-wrap">
+            <span style="color:#63B3ED;font-size:13px">$</span>
+            <input class="budget-edit-input" type="number" value="${planMonthly}" inputmode="numeric" onchange="updatePlanMonthly(this.value)" onblur="updatePlanMonthly(this.value)">
+          </div>
+        </div>
+        <div class="plan-budget-row" style="margin-top:4px;">
+          <span class="plan-budget-label">最低應繳合計</span>
+          <span class="plan-budget-val" style="color:#F6AD55">$${fmt(totalMin)}</span>
+        </div>
+        <div class="plan-budget-row">
+          <span class="plan-budget-label">集中打本金（雪球額）</span>
+          <span class="plan-budget-val" style="color:${extra>0?'#68D391':'#FC8181'}">${extra>0?'$'+fmt(extra):'⚠️ 不足'}</span>
+        </div>
+      </div>
+
+      ${extra<=0?`<div class="plan-warn">⚠️ 每月還款額低於最低應繳合計 $${fmt(totalMin)}，請增加還款金額。</div>`:''}
+
+      ${sim && sim.totalMonths<120 ? `
+      <div class="plan-highlight">
+        <div class="plan-highlight-label">預計還清時間</div>
+        <div class="plan-highlight-val">${sim.totalMonths} 個月</div>
+        <div class="plan-highlight-sub">${debtFreeStr} 財務自由 · 總利息約 $${fmt(sim.totalInterest)}</div>
+      </div>` : `<div class="plan-warn" style="margin-bottom:14px">還款金額過低，建議提高每月還款額。</div>`}
+
+      <div style="font-size:11px;color:#4A5568;letter-spacing:1px;margin-bottom:14px;">還款順序（從最小開始）</div>
+      ${stepsHtml || '<div style="color:#4A5568;font-size:13px">尚無欠款資料</div>'}
+
+      <div style="background:#0D1117;border-radius:8px;padding:12px 14px;margin-top:4px;">
+        <div style="font-size:10px;color:#4A5568;margin-bottom:8px;letter-spacing:1px;">💡 策略說明</div>
+        <div style="font-size:11px;color:#718096;line-height:1.8;">
+          每月先繳各卡最低應繳，剩餘 $${fmt(Math.max(0,extra))} 全部集中打<span style="color:${snowOrder[0]?.color||'#63B3ED'};font-weight:700">${snowOrder[0]?.bank||'—'}</span>。<br>
+          清零後，將省下的最低應繳也加入火力，滾雪球式加速還款。<br>
+          有額外收入（年終、獎金）優先打<span style="color:${cards.find(c=>c.bill===Math.max(...cards.map(x=>x.bill||0)))?.color||'#FC8181'};font-weight:700"> 台新銀行</span>，效果最大。
+        </div>
+      </div>
+    </div>`;
+}
+
+function updatePlanMonthly(val) {
+  const n = parseNum(val);
+  if (n > 0) { planMonthly = n; save(); render(); }
+}
+
+// ── SUMMARY VIEW ──
+function renderSummary() {
+  const el = document.getElementById('view-summary');
+  const totalDebt   = cards.reduce((s,c)=>s+(c.bill||0),0);
+  const totalMin    = cards.reduce((s,c)=>s+(c.minPay||0),0);
+  const totalActual = cards.reduce((s,c)=>s+(c.actualPay||0),0);
+  const totalLimit  = cards.reduce((s,c)=>s+(c.totalLimit||0),0);
+  const totalAvail  = cards.reduce((s,c)=>s+(c.availableLimit||0),0);
+  const util = totalLimit>0?Math.round(((totalLimit-totalAvail)/totalLimit)*100):0;
+  const utilColor = util>80?'#FC8181':util>50?'#F6AD55':'#68D391';
+
+  let rows = '';
+  cards.forEach(card=>{
+    const diff=(card.actualPay||0)-(card.minPay||0);
+    const diffHtml = card.actualPay>0?`<div class="summary-diff" style="color:${diff>=0?'#68D391':'#FC8181'}">${diff>=0?'多繳':'少繳'} $${fmt(Math.abs(diff))}</div>`:'';
+    const days = daysUntilDue(card.dueDay);
+    const dueStr = card.paid?'已繳款':days!=null?`${days}天到期`:'';
+    rows+=`
+      <div class="summary-row">
+        <div class="summary-dot" style="background:${card.color}"></div>
+        <div class="summary-info">
+          <div class="summary-top">
+            <span class="summary-bank">${escHtml(card.bank)}</span>
+            <span class="summary-bill">$${fmt(card.bill)}</span>
+          </div>
+          <div class="summary-bot">
+            <span class="summary-sub">最低 $${fmt(card.minPay)} · 繳款 $${fmt(card.actualPay)}${dueStr?' · '+dueStr:''}</span>
+            <span class="summary-status" style="color:${card.paid?'#68D391':isUrgent(card)?'#FC8181':'#4A5568'}">${card.paid?'✓ 已繳':isUrgent(card)?'⚠️ 快到期':'未繳'}</span>
+          </div>
+          ${diffHtml}
+        </div>
+      </div>`;
+  });
+
+  el.innerHTML=`
+    <div class="kpi-grid">
+      <div class="kpi-box"><div class="kpi-label">總負債（帳單合計）</div><div class="kpi-val" style="color:#FC8181">$${fmt(totalDebt)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">最低應繳合計</div><div class="kpi-val" style="color:#F6AD55">$${fmt(totalMin)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">實際繳款合計</div><div class="kpi-val" style="color:#63B3ED">$${fmt(totalActual)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">總信用額度</div><div class="kpi-val" style="color:#A0AEC0">$${fmt(totalLimit)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">總可用額度</div><div class="kpi-val" style="color:#68D391">$${fmt(totalAvail)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">整體使用率</div><div class="kpi-val" style="color:${utilColor}">${util}%</div></div>
+    </div>
+    <div class="summary-table">
+      <div class="summary-label">各卡明細</div>
+      ${rows||'<div style="color:#4A5568;font-size:13px">尚無卡片</div>'}
+    </div>
+    ${util>70?`<div class="warn-box"><div class="warn-title">⚠️ 信用使用率偏高</div><div class="warn-body">整體使用率 ${util}%，建議控制在 70% 以下，以維護信用評分。</div></div>`:''}
+  `;
+}
+
+// ── Edit helpers ──
+function editField(id, field, el) {
+  if (editingCell) commitEdit();
+  const card = cards.find(c=>c.id===id);
+  const cur = card[field]||0;
+  const colorClass = el.className.match(/col-\w+/)?.[0]||'';
+  el.innerHTML=`<input class="inline-input ${colorClass}" type="number" value="${cur}" inputmode="numeric">`;
+  const input=el.querySelector('input');
+  input.focus(); input.select();
+  editingCell={id,field,el,input};
+  input.addEventListener('blur',commitEdit);
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')commitEdit();if(e.key==='Escape'){editingCell=null;render();}});
+}
+
+function commitEdit() {
+  if (!editingCell) return;
+  const {id,field,input}=editingCell; editingCell=null;
+  const val=parseNum(input.value);
+  const card=cards.find(c=>c.id===id);
+  if (card){card[field]=val;save();render();}
+}
+
+function editName(id,el) {
+  if (editingCell) commitEdit();
+  const card=cards.find(c=>c.id===id);
+  const cur=card.bank;
+  el.style.borderBottom='none';
+  const input=document.createElement('input');
+  input.className='inline-input'; input.value=cur; input.style.cssText='width:120px;font-size:15px;font-weight:700;';
+  el.textContent=''; el.appendChild(input);
+  input.focus(); input.select();
+  function commit(){const val=input.value.trim()||cur;card.bank=val;save();render();}
+  input.addEventListener('blur',commit);
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')commit();if(e.key==='Escape')render();});
+}
+
+function updateDueDay(id, val) {
+  const day = parseInt(val,10);
+  const card = cards.find(c=>c.id===id);
+  if (card && day>=1 && day<=31) { card.dueDay=day; save(); render(); }
+}
+
+function togglePaid(id) {
+  const card=cards.find(c=>c.id===id);
+  card.paid=!card.paid;
+  if (card.paid) showToast('✓ '+card.bank+' 已繳款');
+  save(); render();
+}
+
+function deleteCard(id) {
+  const card=cards.find(c=>c.id===id);
+  if (!confirm('確定刪除「'+card.bank+'」？')) return;
+  cards=cards.filter(c=>c.id!==id);
+  save(); render();
+}
+
+function openAddModal() {
+  document.getElementById('modal').style.display='flex';
+  setTimeout(()=>document.getElementById('modal-input').focus(),100);
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display='none';
+  document.getElementById('modal-input').value='';
+}
+
+function confirmAdd() {
+  const val=document.getElementById('modal-input').value.trim();
+  if (!val) return;
+  const usedColors=cards.map(c=>c.color);
+  const color=COLORS.find(c=>!usedColors.includes(c))||COLORS[Math.floor(Math.random()*COLORS.length)];
+  cards.push({id:Date.now(),bank:val,totalLimit:0,availableLimit:0,color,bill:0,minPay:0,actualPay:0,paid:false,dueDay:null});
+  save(); closeModal(); render();
+  showToast('✓ 已新增 '+val);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+load();
+render();
+</script>
+</body>
+</html>
