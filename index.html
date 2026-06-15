@@ -181,7 +181,9 @@ body { margin:0; padding:0; font-family:-apple-system,"Noto Sans TC",sans-serif;
 const STORAGE_KEY = 'cc-tracker-v3';
 const COLORS = ['#FF6B6B','#FFB347','#FFD93D','#6BCB77','#4D96FF','#C084FC','#F472B6','#34D399','#FB923C','#60A5FA'];
 const MONTHLY_RATE = 0.1599 / 12;
-const SALARY = 37176;
+let salary = 37176;
+let living = 10000;
+let investment = 8000;
 
 const DEFAULT_CARDS = [
   {id:1,bank:'台新銀行',totalLimit:150000,availableLimit:60416,color:'#FF6B6B',bill:89584,minPay:4500,actualPay:0,paid:false,dueDay:25},
@@ -194,7 +196,7 @@ const DEFAULT_CARDS = [
 let cards = [];
 let currentTab = 'cards';
 let editingCell = null;
-let planMonthly = 19176;
+let planMonthly = 0; // computed from salary - living - investment
 
 function load() {
   try {
@@ -204,10 +206,14 @@ function load() {
       // 相容舊版（直接存陣列）和新版（存物件）
       if (Array.isArray(parsed)) {
         cards = parsed;
-        planMonthly = 19176;
+        salary = 37176; living = 10000; investment = 8000;
+      planMonthly = salary - living - investment;
       } else {
         cards = parsed.cards || JSON.parse(JSON.stringify(DEFAULT_CARDS));
-        planMonthly = parsed.planMonthly || 19176;
+        salary = parsed.salary || 37176;
+      living = parsed.living || 10000;
+      investment = parsed.investment || 8000;
+      planMonthly = salary - living - investment;
       }
     } else {
       cards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
@@ -216,7 +222,7 @@ function load() {
 }
 
 function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({cards, planMonthly})); } catch {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({cards, salary, living, investment})); } catch {}
 }
 
 function fmt(n) { return Number(n||0).toLocaleString(); }
@@ -410,6 +416,7 @@ function simulateSnowball(cardList, monthly) {
 function renderPlan() {
   const el = document.getElementById('view-plan');
   const totalDebt = cards.reduce((s,c)=>s+(c.bill||0),0);
+  planMonthly = salary - living - investment;
   const totalMin = cards.reduce((s,c)=>s+(c.minPay||0),0);
   const extra = planMonthly - totalMin;
 
@@ -456,19 +463,29 @@ function renderPlan() {
       <div class="plan-budget">
         <div class="plan-budget-row">
           <span class="plan-budget-label">實領薪資</span>
-          <span class="plan-budget-val" style="color:#68D391">$${fmt(SALARY)}</span>
+          <div class="budget-input-wrap">
+            <span style="color:#68D391;font-size:13px">$</span>
+            <input class="budget-edit-input" type="number" value="${salary}" inputmode="numeric" style="color:#68D391" onchange="updateBudget('salary',this.value)" onblur="updateBudget('salary',this.value)">
+          </div>
         </div>
         <div class="plan-budget-row">
-          <span class="plan-budget-label">生活費 + 投資</span>
-          <span class="plan-budget-val" style="color:#FC8181">-$${fmt(SALARY - planMonthly)}</span>
+          <span class="plan-budget-label">生活費</span>
+          <div class="budget-input-wrap">
+            <span style="color:#FC8181;font-size:13px">-$</span>
+            <input class="budget-edit-input" type="number" value="${living}" inputmode="numeric" style="color:#FC8181" onchange="updateBudget('living',this.value)" onblur="updateBudget('living',this.value)">
+          </div>
+        </div>
+        <div class="plan-budget-row">
+          <span class="plan-budget-label">定期定額投資</span>
+          <div class="budget-input-wrap">
+            <span style="color:#FC8181;font-size:13px">-$</span>
+            <input class="budget-edit-input" type="number" value="${investment}" inputmode="numeric" style="color:#FC8181" onchange="updateBudget('investment',this.value)" onblur="updateBudget('investment',this.value)">
+          </div>
         </div>
         <hr class="plan-budget-divider">
         <div class="plan-budget-row">
-          <span class="plan-budget-label" style="font-weight:700;color:#F7FAFC">每月還款金額</span>
-          <div class="budget-input-wrap">
-            <span style="color:#63B3ED;font-size:13px">$</span>
-            <input class="budget-edit-input" type="number" value="${planMonthly}" inputmode="numeric" onchange="updatePlanMonthly(this.value)" onblur="updatePlanMonthly(this.value)">
-          </div>
+          <span class="plan-budget-label" style="font-weight:700;color:#F7FAFC">每月可還款金額</span>
+          <span class="plan-budget-val" style="color:#63B3ED;font-size:18px">$${fmt(planMonthly)}</span>
         </div>
         <div class="plan-budget-row" style="margin-top:4px;">
           <span class="plan-budget-label">最低應繳合計</span>
@@ -503,9 +520,15 @@ function renderPlan() {
     </div>`;
 }
 
-function updatePlanMonthly(val) {
+function updateBudget(field, val) {
   const n = parseNum(val);
-  if (n > 0) { planMonthly = n; save(); render(); }
+  if (n >= 0) {
+    if (field === 'salary') salary = n;
+    else if (field === 'living') living = n;
+    else if (field === 'investment') investment = n;
+    planMonthly = salary - living - investment;
+    save(); render();
+  }
 }
 
 // ── SUMMARY VIEW ──
